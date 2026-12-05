@@ -1,6 +1,6 @@
-# User-provided reference for the next phase
+# User-provided pipeline reference
 
-These are the user's action facts and proposed framework, preserved for future review work. They are not an executable shortcut, verified API compatibility, or implemented validation in this phase. No real credentials should be entered in the specification editor.
+These are the user's reference mappings displayed by Pipeline & validation at `/review`. They are not an executable shortcut or verified API/compiler compatibility. Review checks are specification-only and mitigations are self-declared; no actual shortcut is inspected. No real credentials should be entered.
 
 ## Six-stage execution pipeline
 
@@ -34,14 +34,14 @@ These are the user's action facts and proposed framework, preserved for future r
 - Parameters: `{"WFHTTPMethod": "POST", "WFHTTPBodyType": "JSON", "WFHTTPHeaders": {...}}`.
 - Binding: `PayloadDict` -> Magic Variable `APIResponse`.
 - Draft Cherri syntax: `const res = downloadURL("https://api.example.com/v1", "POST", headers, body)`.
-- Authentication in the proposed action framework is a future runtime concern, not a credential field in this metadata editor.
+- Authentication is a separate runtime concern, represented only by a Bearer auth label—not a credential field in this metadata editor.
 
 ### State commit & output
 - Identifiers: `is.workflow.actions.documentpicker.save` (Save File), `is.workflow.actions.output` (Stop and Output).
 - Parameters: `{"WFFileDestinationPath": "config.json", "WFSaveFileOverwrite": true}`.
 - Draft Cherri syntax: `saveFile(updatedState, "Shortcuts/config.json", true); output(finalResult)`.
 
-## Future validation guardrails
+## Specification-only validation guardrails
 
 ### IOS-01 | Critical — Silent `If` Type Mismatch
 Comparing a Dictionary value or raw `Shortcut Input` directly in an `If` block without coercing to Text or Number causes silent false evaluations. Explicitly pass values through `Get Text from Input` or `Get Dictionary Value` with explicit type casting before conditional checks.

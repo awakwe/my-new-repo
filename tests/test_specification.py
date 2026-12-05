@@ -3,6 +3,7 @@ import reflex as rx
 import json
 import unittest
 
+from app.pipeline import pipeline_defaults, safety_defaults
 from app.specification import (
     deserialize_specification,
     editor_values,
@@ -28,8 +29,8 @@ class SpecificationTests(unittest.TestCase):
             json.loads(fields["defaults_json"]),
         )
         self.assertEqual(new_fields["shortcut_name"], fields["shortcut_name"])
-        self.assertEqual(restored.pipeline.stages, [])
-        self.assertEqual(restored.pipeline.safety_flags, {})
+        self.assertEqual(restored.pipeline.stages, pipeline_defaults())
+        self.assertEqual(restored.pipeline.safety_flags, safety_defaults())
 
     def test_bad_name_identifier_color_and_path(self):
         cases = {
@@ -159,7 +160,7 @@ class SpecificationTests(unittest.TestCase):
             snapshot,
         )
 
-    def test_optional_pipeline_is_reserved_and_round_trips(self):
+    def test_optional_legacy_pipeline_receives_defaults_and_round_trips(self):
         data = json.loads(
             serialize_specification(
                 specification_from_editor(initial_fields(), initial_choices())
@@ -167,16 +168,19 @@ class SpecificationTests(unittest.TestCase):
         )
         del data["pipeline"]
         self.assertEqual(
-            deserialize_specification(json.dumps(data)).pipeline.stages, []
+            deserialize_specification(json.dumps(data)).pipeline.stages,
+            pipeline_defaults(),
         )
         data["pipeline"] = {
             "stages": [{"id": "01", "title": "Boot & Input Gate"}],
             "safety_flags": {"explicit_coercion": False},
         }
         spec = deserialize_specification(json.dumps(data))
+        self.assertEqual(spec.pipeline.stages, pipeline_defaults())
+        self.assertFalse(spec.pipeline.safety_flags["explicit_coercion"])
         self.assertEqual(
-            json.loads(serialize_specification(spec))["pipeline"],
-            data["pipeline"],
+            deserialize_specification(serialize_specification(spec)).pipeline,
+            spec.pipeline,
         )
 
     def test_json_size_limit(self):

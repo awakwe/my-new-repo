@@ -354,7 +354,7 @@ def state_network_card() -> rx.Component:
                             class_name="mt-1 text-xs leading-5 text-muted-foreground",
                         ),
                         rx.el.p(
-                            "HTTP timeout must fit within the execution window. Retries: 0–5. No requests are sent.",
+                            "HTTP timeout must fit within the execution window. Pipeline review also checks timeout × (retries + 1) against the total budget. Retries: 0–5. No requests are sent.",
                             class_name="mt-2 text-xs leading-5 text-muted-foreground",
                         ),
                     ),
@@ -443,7 +443,7 @@ def import_card() -> rx.Component:
                             class_name="cursor-pointer text-[13px] font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                         ),
                         rx.el.p(
-                            "Format v1 requires identity, execution, input, output, state, and network. Pipeline is optional and reserved for the next step.",
+                            "Format v1 requires identity, execution, input, output, state, and network. Pipeline metadata and safety flags are editable on Pipeline & validation. Older imports receive six-stage defaults.",
                             class_name="mt-2 text-xs leading-5 text-muted-foreground",
                         ),
                         rx.el.button(
@@ -493,10 +493,10 @@ def import_card() -> rx.Component:
     )
 
 
-def top_navigation() -> rx.Component:
+def top_navigation(active_route: str = "/") -> rx.Component:
     return rx.el.header(
         rx.el.div(
-            rx.el.a(
+            rx.link(
                 rx.icon("layers-2", class_name="h-5 w-5 text-foreground"),
                 rx.el.span(
                     "iOS Shortcut Operating System",
@@ -507,19 +507,29 @@ def top_navigation() -> rx.Component:
             ),
             rx.el.div(
                 rx.el.nav(
-                    rx.el.a(
+                    rx.link(
                         "Specification",
                         href="/",
-                        aria_current="page",
-                        class_name="inline-flex h-8 items-center rounded-md border border-border bg-card px-3 text-[13px] font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                        aria_current=rx.cond(
+                            active_route == "/", "page", "false"
+                        ),
+                        class_name=rx.cond(
+                            active_route == "/",
+                            "inline-flex h-8 items-center rounded-md border border-border bg-card px-3 text-[13px] font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                            "inline-flex h-8 items-center rounded-md px-3 text-[13px] text-muted-foreground hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring",
+                        ),
                     ),
-                    rx.el.a(
+                    rx.link(
                         "Pipeline & validation",
                         href="/review",
-                        aria_disabled=True,
-                        tab_index=-1,
-                        title="Available in the next step",
-                        class_name="pointer-events-none inline-flex h-8 items-center px-3 text-[13px] text-muted-foreground",
+                        aria_current=rx.cond(
+                            active_route == "/review", "page", "false"
+                        ),
+                        class_name=rx.cond(
+                            active_route == "/review",
+                            "inline-flex h-8 items-center rounded-md border border-border bg-card px-3 text-[13px] font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                            "inline-flex h-8 items-center rounded-md px-3 text-[13px] text-muted-foreground hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring",
+                        ),
                     ),
                     aria_label="Main navigation",
                     class_name="flex items-center gap-1",

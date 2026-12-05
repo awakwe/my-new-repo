@@ -2,11 +2,23 @@ import reflex as rx
 
 from typing import Any
 
+from app.pipeline import (
+    draft_outline,
+    guardrail_findings,
+    pipeline_defaults,
+    safe_export_filename,
+    safety_defaults,
+    stage_views,
+    validate_pipeline,
+)
+
 from app.specification import (
     INPUTS,
     SURFACES,
     TRIGGERS,
     Pipeline,
+    Specification,
+    MAX_JSON_BYTES,
     contains_credentials,
     deserialize_specification,
     editor_values,
@@ -21,8 +33,8 @@ from app.specification import (
 class DraftState(rx.State):
     fields: dict[str, str] = initial_fields()
     choices: dict[str, list[str]] = initial_choices()
-    pipeline_stages: list[dict[str, str]] = []
-    safety_flags: dict[str, bool] = {}
+    pipeline_stages: list[dict[str, str]] = pipeline_defaults()
+    safety_flags: dict[str, bool] = safety_defaults()
     dark_mode: bool = False
     import_message: str = ""
     import_failed: bool = False
@@ -30,13 +42,154 @@ class DraftState(rx.State):
     reset_requested: bool = False
     import_revision: int = 0
 
+    def _fields_snapshot(self) -> dict[str, str]:
+        return dict(self.fields)
+
+    def _choices_snapshot(self) -> dict[str, list[str]]:
+        return {key: list(values) for key, values in self.choices.items()}
+
+    def _stages_snapshot(self) -> list[dict[str, str]]:
+        return [dict(stage) for stage in self.pipeline_stages]
+
+    def _flags_snapshot(self) -> dict[str, bool]:
+        return dict(self.safety_flags)
+
     @rx.var
     def field_errors(self) -> dict[str, str]:
-        return validate_editor(self.fields, self.choices)
+        return validate_editor(
+            self._fields_snapshot(), self._choices_snapshot()
+        )
 
     @rx.var
     def is_valid(self) -> bool:
-        return not self.field_errors
+        return not self.export_errors
+
+    @rx.var
+    def pipeline_errors(self) -> dict[str, str]:
+        return validate_pipeline(
+            self._stages_snapshot(), self._flags_snapshot()
+        )
+
+    @rx.var
+    def export_errors(self) -> list[str]:
+        errors = [
+            f"{key}: {value}"
+            for key, value in {
+                **self.field_errors,
+                **self.pipeline_errors,
+            }.items()
+        ]
+        if (
+            not errors
+            and len(
+                serialize_specification(self._specification()).encode("utf-8")
+            )
+            > MAX_JSON_BYTES
+        ):
+            errors.append(
+                "Specification: complete JSON must fit the 64 KB import limit. Reduce default-state or pipeline body metadata before exporting."
+            )
+        return errors
+
+    @rx.var
+    def review_stages(self) -> list[dict[str, str]]:
+        return stage_views(
+            self._fields_snapshot(),
+            self._stages_snapshot(),
+            self._flags_snapshot(),
+        )
+
+    @rx.var
+    def findings(self) -> list[dict[str, str]]:
+        return guardrail_findings(
+            self._fields_snapshot(),
+            self._choices_snapshot(),
+            self._stages_snapshot(),
+            self._flags_snapshot(),
+        )
+
+    @rx.var
+    def specification_json(self) -> str:
+        if not self.is_valid:
+            return "Resolve the metadata errors below to preview or download the complete specification."
+        return serialize_specification(self._specification())
+
+    @rx.var
+    def cherri_outline(self) -> str:
+        if not self.is_valid:
+            return "Resolve the metadata errors below to preview or download the draft outline."
+        return draft_outline(
+            self._fields_snapshot(),
+            self._stages_snapshot(),
+            self._flags_snapshot(),
+        )
+
+    def _specification(self) -> Specification:
+        return specification_from_editor(
+            self._fields_snapshot(),
+            self._choices_snapshot(),
+            Pipeline(
+                stages=self._stages_snapshot(),
+                safety_flags=self._flags_snapshot(),
+            ),
+        )
+
+    @rx.event
+    def set_stage_field(self, stage_id: str, field: str, value: str):
+        editable = {
+            "input_binding",
+            "output_binding",
+            "coercion",
+            "condition",
+            "command",
+            "engine",
+            "native_action",
+            "bridge",
+            "http_method",
+            "endpoint",
+            "body_json",
+        }
+        if field not in editable:
+            return
+        if len(value.encode("utf-8")) > (4096 if field == "body_json" else 240):
+            self.notice = "Pipeline metadata is limited to 240 bytes per field; body metadata to 4 KB."
+            return
+        if contains_credentials(value):
+            self.notice = "Credentials are not accepted. Keep pipeline metadata secret-free."
+            return
+        for stage in self.pipeline_stages:
+            if stage["id"] == stage_id:
+                stage[field] = value
+                self.notice = ""
+                self.import_message = ""
+                break
+
+    @rx.event
+    def toggle_safety_flag(self, flag: str):
+        if flag in self.safety_flags:
+            self.safety_flags[flag] = not self.safety_flags[flag]
+
+    @rx.event
+    def download_json(self):
+        if not self.is_valid:
+            self.notice = "Export blocked. Resolve specification and pipeline metadata errors listed below."
+            return
+        return rx.download(
+            data=self.specification_json,
+            filename=safe_export_filename(self.fields["shortcut_name"]),
+        )
+
+    @rx.event
+    def download_cherri_outline(self):
+        if not self.is_valid:
+            self.notice = "Export blocked. Resolve specification and pipeline metadata errors listed below."
+            return
+        return rx.download(
+            data=self.cherri_outline,
+            filename=safe_export_filename(
+                self.fields["shortcut_name"], outline=True
+            ),
+        )
 
     @rx.var
     def example_json(self) -> str:
@@ -106,8 +259,8 @@ class DraftState(rx.State):
     def reset_draft(self):
         self.fields = initial_fields()
         self.choices = initial_choices()
-        self.pipeline_stages = []
-        self.safety_flags = {}
+        self.pipeline_stages = pipeline_defaults()
+        self.safety_flags = safety_defaults()
         self.import_message = ""
         self.import_failed = False
         self.notice = "Draft reset to editable defaults."
@@ -170,17 +323,19 @@ class DraftState(rx.State):
 
     @rx.event
     def copy_specification(self):
+        if not self.is_valid:
+            self.notice = "Resolve specification and pipeline metadata errors before copying specification JSON."
+            return
         try:
             spec = specification_from_editor(
-                self.fields,
-                self.choices,
+                self._fields_snapshot(),
+                self._choices_snapshot(),
                 Pipeline(
-                    stages=self.pipeline_stages, safety_flags=self.safety_flags
+                    stages=self._stages_snapshot(),
+                    safety_flags=self._flags_snapshot(),
                 ),
             )
         except ValueError:
-            self.notice = (
-                "Resolve the marked fields before copying specification JSON."
-            )
+            self.notice = "Resolve specification and pipeline metadata errors before copying specification JSON."
             return
         return rx.set_clipboard(serialize_specification(spec))

@@ -4,7 +4,7 @@ The editor uses `ios-shortcut-os.spec.v1`, our specification format. It is **not
 
 ## Session behavior
 
-One `DraftState` holds the draft for the active browser session and is reusable by future internal pages. It is not linked to other users or stored in a database, cookies, local storage, or session storage. A new session starts with editable defaults. The theme preference is also in-memory. There is no Apple execution, file-system access, or external API integration.
+One `DraftState` holds the draft for the active browser session and is shared by Specification (`/`) and Pipeline & validation (`/review`) via client navigation. It is not linked to other users or stored in a database, cookies, local storage, or session storage. A new session starts with editable defaults. The theme preference is also in-memory. There is no Apple execution, file-system access, or external API integration.
 
 ## Shape
 
@@ -67,6 +67,12 @@ The example below is accepted as-is. All listed fields except `pipeline` are req
 - Imports are validated completely before any draft field changes. Failures preserve the current draft. Success replaces it atomically and clears the paste field.
 - Metadata only: credential-like keys and known secret patterns are rejected recursively. This is not a complete secret detector; never paste secrets. There are intentionally no authentication, API key, header, or credential controls.
 
-## Reuse in the next phase
+## Pipeline review and exports
 
-`app.specification` provides `validate_editor`, `specification_from_editor`, `serialize_specification`, `deserialize_specification`, and `editor_values`. `DraftState` retains `pipeline_stages` and `safety_flags` for the next phase. Pipeline data is reserved metadata; no stages or guardrails are executed in this editor. The top navigation reserves `/review`; the review page is intentionally not implemented or registered yet.
+`/review` edits six ordered stages in the same session-only `DraftState`. Optional or legacy partial pipeline imports are completed with canonical defaults before validation. Complete exports contain all six stages and all safety flags; importing them preserves every edited value. Stage IDs are 01–06 and titles are canonical. Named bindings must match `[A-Za-z_][A-Za-z0-9_]{0,63}`; outputs must be distinct. Unsupported options, invalid request-body JSON, credential-like metadata, and unknown pipeline fields are rejected.
+
+Stage metadata includes `input_binding`, `output_binding`, `coercion`, `condition`, `command`, `engine`, `native_action`, `bridge`, `http_method`, `endpoint`, and `body_json`. Engine choices are 05A Local Native Actions, 05B External API / LLM Engine, and 05C Local Script / Shell Bridge. Bearer authentication is a label only, with no secret or header entry controls.
+
+Safety flags: `explicit_coercion`, `file_error_if_not_found`, `initialize_defaults`, `named_cross_branch_variables`, `resize_images`, `continue_in_shortcuts_app`, `explicit_timeout`, `native_dictionary_body`, `raw_json_interpolation`. Defaults are false; mitigations must be self-declared. IOS-01..IOS-05 findings are Configured, Needs attention, or Not applicable. Configured does not mean a real shortcut passed. Actual OutputUUIDs, action compatibility, memory consumption and platform execution limits are not inspected. HTTP timeout × (retries + 1) must fit the declared window, with additional headroom recommended for other actions.
+
+`download_json` and `download_cherri_outline` return in-memory `rx.download` events, never write files. Invalid specification or pipeline metadata blocks previews and exports with an error list. Needs attention findings remain exportable draft guidance. Filenames are sanitized from the shortcut name. Draft Cherri exports use `.cherri.txt`, contain only comments, include all six stages, and JSON-escape user values. They are uncompiled, unverified outlines—not executable `.shortcut` bundles or verified Cherri functions.

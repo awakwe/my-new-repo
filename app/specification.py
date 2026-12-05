@@ -42,6 +42,13 @@ OUTPUTS = [
     "Webhook POST",
     "Stop and Output",
 ]
+from app.pipeline import (
+    normalize_pipeline,
+    pipeline_defaults,
+    safety_defaults,
+    validate_pipeline,
+)
+
 MAX_JSON_BYTES = 65536
 
 
@@ -86,8 +93,18 @@ class NetworkPolicy(MetadataModel):
 
 
 class Pipeline(MetadataModel):
-    stages: list[dict[str, str]] = []
-    safety_flags: dict[str, bool] = {}
+    stages: list[dict[str, str]] = Field(default_factory=pipeline_defaults)
+    safety_flags: dict[str, bool] = Field(default_factory=safety_defaults)
+
+    @model_validator(mode="after")
+    def check_pipeline(self):
+        self.stages, self.safety_flags = normalize_pipeline(
+            self.stages, self.safety_flags
+        )
+        errors = validate_pipeline(self.stages, self.safety_flags)
+        if errors:
+            raise ValueError("; ".join(errors.values()))
+        return self
 
 
 class Specification(MetadataModel):
