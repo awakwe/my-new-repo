@@ -1,0 +1,80 @@
+/* Managed by Reflex Build. Edit this design system in project settings; changes made here are overwritten. */
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
+
+:root {
+  --radius: 14px;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --background: #FCFCFC;
+  --foreground: #1A1A1A;
+  --card: color-mix(in oklab, #1A1A1A 3%, #FCFCFC);
+  --card-foreground: #1A1A1A;
+  --popover: #FCFCFC;
+  --popover-foreground: #1A1A1A;
+  --primary: #1A1A1A;
+  --primary-foreground: #FCFCFC;
+  --secondary: #F0F0F0;
+  --secondary-foreground: #1A1A1A;
+  --muted: color-mix(in oklab, #1A1A1A 6%, #FCFCFC);
+  --muted-foreground: color-mix(in oklab, #1A1A1A 62%, #FCFCFC);
+  --accent: color-mix(in oklab, #1A1A1A 6%, #FCFCFC);
+  --accent-foreground: #1A1A1A;
+  --destructive: #E5484D;
+  --border: #EBEBEB;
+  --input: #EBEBEB;
+  --ring: color-mix(in oklab, #1A1A1A 45%, transparent);
+}
+
+.dark {
+  --background: #0C0D0F;
+  --foreground: #EDEDED;
+  --card: color-mix(in oklab, #EDEDED 3%, #0C0D0F);
+  --card-foreground: #EDEDED;
+  --popover: #0C0D0F;
+  --popover-foreground: #EDEDED;
+  --primary: #EDEDED;
+  --primary-foreground: #0C0D0F;
+  --secondary: #222428;
+  --secondary-foreground: #EDEDED;
+  --muted: color-mix(in oklab, #EDEDED 6%, #0C0D0F);
+  --muted-foreground: color-mix(in oklab, #EDEDED 62%, #0C0D0F);
+  --accent: color-mix(in oklab, #EDEDED 6%, #0C0D0F);
+  --accent-foreground: #EDEDED;
+  --destructive: #E5484D;
+  --border: #26282C;
+  --input: #26282C;
+  --ring: color-mix(in oklab, #EDEDED 45%, transparent);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --font-sans: var(--font-sans);
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--background);
+    color: var(--foreground);
+  }
+}

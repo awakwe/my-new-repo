@@ -2,4 +2,12 @@
 name = "app"
 version = "0.0.0"
 requires-python = ">=3.13"
-dependencies = ["reflex[db]"]
+dependencies = [
+    "reflex[db]>=0.11.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "pytest-asyncio",
+]
